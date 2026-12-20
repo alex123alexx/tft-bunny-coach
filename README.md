@@ -12,11 +12,13 @@ On first start the app downloads the latest MetaTFT and BunnyMuffins data (about
 
 ## Use
 
-- **Coach**: pick your units, items, gold and stage; advice updates instantly.
-- **Openeri / Kompovi**: openers, comps by tier, board for each level with substitutes.
+Made to go **with** MetaTFT, not instead of it:
+
+- **Coach → Koji komp da igram?** Your items, units, HP and lobby give three comps with **IGRAJ / MOŽE / NE** and the reasons (items for the carry, units you have, 2★ carry, reroll pair, HP vs. Fast 9, who else plays it, MetaTFT average). "plan" opens the comp's boards for each level.
+- **Coach → Instant savet**: what to buy from the shop, level or roll, items to make, where to place units, and what to sell.
+- **Lobi**: during a game, reads who is in your lobby and their recent MetaTFT games, so you see which comps are free or contested.
 - **Kalkulator**: leveling and roll odds.
-- **Lobi**: during a game the app reads who is in your lobby (from the Riot/TFT client or the game) and pulls their recent games from MetaTFT to show what is open and what is contested.
-- **Mini** button: a small window that stays above the game, with an opacity slider. TFT must be in Borderless or Windowed mode.
+- **Mini** button: a small window above the game with an opacity slider (TFT in Borderless/Windowed).
 - Shortcuts: `Alt+Shift+K` check the lobby, `Alt+Shift+H` hide/show the window.
 
 The app only reads data; it never sends input to the game.

@@ -43,6 +43,7 @@ body.native nav [data-tab="5"],body.native nav [data-tab="6"],body.native #drop,
 body.native.mini header{-webkit-app-region:drag;user-select:none}body.native.mini header button,body.native.mini header input{-webkit-app-region:no-drag}
 .ncontrols{display:none;gap:6px;align-items:center}body.native .ncontrols{display:flex}body.native:not(.mini) .ncontrols .mini-only{display:none}
 .ncontrols input[type=range]{width:80px;accent-color:var(--pink)}
+nav [data-tab="1"],nav [data-tab="2"],nav [data-tab="5"],nav [data-tab="6"],nav [data-tab="7"]{display:none!important}
 </style>
 <header><div class="wrap"><div style="flex:1 1 240px"><h1>TFT Bunny Coach</h1><p id="srcline">BunnyMuffins…</p></div>
 <button id="install" class="hbtn hide"></button><button id="mini" class="hbtn hide"></button><span class="ncontrols"><input class="mini-only" type="range" id="opacity" min="30" max="100" step="5" title="Providnost / Opacity"><button class="hbtn mini-only" id="wmin" title="Minimize">–</button><button class="hbtn mini-only" id="wclose" title="Zatvori / Close">✕</button></span>
@@ -121,7 +122,7 @@ ul.lines li.sub{list-style:none;margin-left:6px;padding-left:14px;border-left:2p
     </div>
   </div>
   <div style="display:grid;gap:18px">
-    <div class="card out" id="instant-card"><h2 style="font-size:22px;margin:0" id="t-ih"></h2><p class="mute" style="font-size:13px;margin:4px 0 12px" id="t-isub"></p><p id="live-status" class="hide" style="font-size:13px;margin:0 0 10px;color:var(--ok,#5fd38d)"></p><div class="row" style="gap:8px;margin:0 0 10px;flex-wrap:wrap;align-items:center"><button class="chip hide" id="live-btn"></button><button class="chip hide" id="live-diag">Dijagnostika uživo</button><span class="mute" style="font-size:12px" id="live-st"></span></div><pre id="live-out" class="hide" style="white-space:pre-wrap;font-size:11px;max-height:260px;overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px;user-select:text"></pre><div id="instant"></div></div>
+    <div class="card out" id="pickcomp" style="margin-bottom:14px"></div><div class="card out" id="instant-card"><h2 style="font-size:22px;margin:0" id="t-ih"></h2><p class="mute" style="font-size:13px;margin:4px 0 12px" id="t-isub"></p><p id="live-status" class="hide" style="font-size:13px;margin:0 0 10px;color:var(--ok,#5fd38d)"></p><div class="row" style="gap:8px;margin:0 0 10px;flex-wrap:wrap;align-items:center"><button class="chip hide" id="live-btn"></button><button class="chip hide" id="live-diag">Dijagnostika uživo</button><span class="mute" style="font-size:12px" id="live-st"></span></div><pre id="live-out" class="hide" style="white-space:pre-wrap;font-size:11px;max-height:260px;overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px;user-select:text"></pre><div id="instant"></div></div>
     <div class="card">
       <div class="row"><button class="btn" id="ask-coach"></button><span class="mute" id="coach-status" style="font-size:14px"></span></div>
       <div class="out" id="coach-out"><p class="mute" id="t-coachhint"></p></div>
