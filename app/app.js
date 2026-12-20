@@ -15,7 +15,7 @@ const TIERS=["S","A","B","C","D","Special"];
 const norm=s=>String(s??"").toLowerCase().replace(/[’']/g,"").replace(/[^a-z0-9]/g,"");
 
 /* ---------- catalog: champions and items ---------- */
-let UNIT={},ITEM={},ITEMS=[];
+let UNIT={},ITEM={},ITEMS=[],UAPI={},IAPI={};
 const ALIAS={ie:"Infinity Edge",bt:"Bloodthirster",qss:"Quicksilver",jg:"Jeweled Gauntlet",jeweled:"Jeweled Gauntlet",guinsoo:"Guinsoo's Rageblade",guinsoos:"Guinsoo's Rageblade",rageblade:"Guinsoo's Rageblade",rb:"Guinsoo's Rageblade",shojin:"Spear of Shojin",sos:"Spear of Shojin",morello:"Morellonomicon",morellos:"Morellonomicon",nashor:"Nashor's Tooth",nashors:"Nashor's Tooth",titan:"Titan's Resolve",titans:"Titan's Resolve",sterak:"Sterak's Gage",steraks:"Sterak's Gage",striker:"Striker's Flail",strikers:"Striker's Flail",kraken:"Kraken's Fury",krakens:"Kraken's Fury",deathcap:"Rabadon's Deathcap",rabadon:"Rabadon's Deathcap",rabadons:"Rabadon's Deathcap",dcap:"Rabadon's Deathcap",archangel:"Archangel's Staff",archangels:"Archangel's Staff",aa:"Archangel's Staff",gargoyle:"Gargoyle Stoneplate",gargoyles:"Gargoyle Stoneplate",stoneplate:"Gargoyle Stoneplate",warmog:"Warmog's Armor",warmogs:"Warmog's Armor",hoj:"Hand Of Justice",eon:"Edge of Night",lw:"Last Whisper",db:"Deathblade",dclaw:"Dragon's Claw",dragonsclaw:"Dragon's Claw",gs:"Giant Slayer",gunblade:"Hextech Gunblade",hextech:"Hextech Gunblade",visage:"Spirit Visage",sv:"Spirit Visage",sunfire:"Sunfire Cape",bramble:"Bramble Vest",redbuff:"Red Buff",red:"Red Buff",bluebuff:"Blue Buff",blue:"Blue Buff",thiefs:"Thief's Gloves",tg:"Thief's Gloves",vow:"Protector's Vow",protectors:"Protector's Vow",zekes:"Zeke's Herald",randuin:"Randuin's Omen",randuins:"Randuin's Omen",chalice:"Chalice of Power",zzrot:"Zz'Rot Portal",ionic:"Ionic Spark",collector:"Gold Collector",goldcollector:"Gold Collector",statikk:"Statikk Shiv",shiv:"Statikk Shiv",titanic:"Titanic Hydra",hydra:"Titanic Hydra",void:"Void Staff",adaptive:"Adaptive Helm",cg:"Crownguard",steadfast:"Steadfast Heart",sword:"B.F. Sword",bfsword:"B.F. Sword",bf:"B.F. Sword",bow:"Recurve Bow",rod:"Needlessly Large Rod",nlr:"Needlessly Large Rod",tear:"Tear of the Goddess",vest:"Chain Vest",chainvest:"Chain Vest",cloak:"Negatron Cloak",belt:"Giant's Belt",glove:"Sparring Gloves",gloves:"Sparring Gloves",spat:"Spatula",pan:"Frying Pan"};
 const JUNK=/Lucky Item Chest|Masterwork|Salvager|Bias Selector|Scroll of|Prismatic Quest|Tactician|Reforger|Remover|Duplicator|Training Dummy/i;
 function buildCatalog(cat){
@@ -23,7 +23,11 @@ function buildCatalog(cat){
   for(const u of cat.units){if(!u.name)continue;const k=norm(u.name);if(!UNIT[k]||(u.code&&!UNIT[k].code))UNIT[k]=u}
   for(const it of cat.items){const k=norm(it.name);if(!ITEM[k]||ITEM[k].kind==="radiant")ITEM[k]=it}
   ITEMS=cat.items.filter(i=>i.kind!=="radiant"&&!JUNK.test(i.name));
+  UAPI={};IAPI={};for(const u of cat.units)if(u.api&&u.name)UAPI[u.api.toLowerCase()]=u;for(const it of cat.items)if(it.api&&it.name)IAPI[it.api.toLowerCase()]=it;
 }
+// game API names (Overwolf: DA_Malzahar19, DA_Component_BFSword) or plain names -> catalog entries
+function unitApi(n){if(!n)return null;const s=String(n).trim();return UAPI[s.toLowerCase()]||unitOf(s)||unitOf(s.replace(/^(TFT\d*|DA)_/i,"").replace(/\d+$/,"").replace(/_/g," "))||null}
+function itemApi(n){if(!n)return null;const s=String(n).trim();return IAPI[s.toLowerCase()]||itemOf(s)||itemOf(s.replace(/^(TFT\d*_Item_|TFT_Item_|DA_Component_|DA_Item_|DA_)/i,"").replace(/([a-z])([A-Z])/g,"$1 $2").replace(/_/g," "))||null}
 function unitOf(name,ctx){
   const k=norm(name);if(k==="akali"&&/true ?damage/i.test(ctx||""))return CAT.units.find(u=>u.api==="DA_Akali_TrueDamage19")||UNIT[k];
   return UNIT[k]||UNIT[norm(String(name).replace(/^k\/?da\s*/i,""))]||null;
@@ -66,7 +70,7 @@ function itemsForUnit(comp,name){
 }
 
 /* ---------- texts ---------- */
-function texts(){
+function texts(){try{renderLive()}catch{}
   const set=(id,k)=>{const e=$(id);if(e)e.textContent=t(k)};
   [["t-drop","drop"],["t-drop2","drop2"],["t-file","file"],["t-shotnote","shotnote"],["t-stage","stage"],["t-gold","gold"],["t-level","level"],["t-units","units"],["t-starhint","starhint"],["t-items","items"],["t-augs","augs"],["ask-coach","ask"],["t-closest","closest"],["t-closest2","closest2"],["t-planh","planh"],["t-plantext","plantext"],["t-plancomp","plancomp"],["ask-plan","mkplan"],["t-chatnote","chatnote"],["foot","foot"],["capture","capture"],["capture2","capture"],["t-monitor","monitor"],["t-oh","oh"],["t-otext","otext"],["ask-open","oask"],["t-oedit","oedit"],["t-oclosest","oclosest"],["t-oclosest2","oclosest2"],["t-obroken","obroken"],["t-oholds","oholds"],["t-oholdhint","oholdhint"],["t-olib","olib"],["t-otips","otips"],["t-mh","mh"],["t-mhint","mhint"],["t-mtlist","mtlist"],["t-bh","bh"],["t-btext","btext"],["t-btiers","btiers"],["t-bopen","bopen"],["t-mearly","mearly"],["t-mearly2","mearly2"],["t-mclose","mclose"]].forEach(([i,k])=>set(i,k));
   if(!advice)set("t-coachhint","coachhint");if(!plan&&$("t-planempty"))set("t-planempty","planempty");
@@ -942,5 +946,26 @@ const getJSON=u=>fetch(u,{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error(u
 calcInit();
 const ready=Promise.all([getJSON("data.json"),getJSON("catalog.json")]).then(([d,c])=>{buildCatalog(c);D=d;refresh();return d}).catch(e=>{$("srcline").textContent="Load error: "+e.message});
 ai();
-window.TBC={ready,t,esc,getData:()=>D,setData,setImage,askCoach,askOpener,getAdvice:()=>advice,getOpenAdvice:()=>openAdvice,getTab:()=>S.tab,ai,showTab,refreshTexts:texts,itemOf,compAny,scoutImage,scText:sc,htText:ht,setLobbyFromHistory,setMyName:n=>{if(!S.myName){S.myName=n;save();texts()}},itemNames:()=>ITEMS.filter(i=>i.kind!=="component").map(i=>i.name)};
+/* ---------- live game state (Overwolf game events or the shop read from the screen) ---------- */
+const LIVE={src:"",at:0,note:""};let liveT=null;
+const LT2={sr:{ow:"Uživo iz igre (Overwolf): šop, board, klupa, zlato i level se ažuriraju sami.",scr:"Uživo: šop se čita sa ekrana; kupljene jedinice se dodaju same (prodaju obriši klikom).",ago:"pre {s} s"},en:{ow:"Live from the game (Overwolf): shop, board, bench, gold and level update by themselves.",scr:"Live: the shop is read from the screen; bought units are added by themselves (remove sold ones with a click).",ago:"{s}s ago"}};
+function renderLive(){const el=$("live-status");if(!el)return;if(!LIVE.src){el.classList.add("hide");return}const L=LT2[S.lang]||LT2.sr;el.classList.remove("hide");el.textContent="● "+(LIVE.src==="overwolf"?L.ow:L.scr)+(LIVE.note?" "+LIVE.note:"")}
+function setLive(st,src){
+  if(!CAT||!st)return;if(src)LIVE.src=src;LIVE.at=Date.now();
+  if(Array.isArray(st.shop))S.shop=st.shop.map(n=>n&&!/^sold$/i.test(String(n))?(unitApi(n)||{}).name:null).filter(Boolean).slice(0,5);
+  if(Array.isArray(st.units)){
+    const m=new Map();
+    for(const u of st.units){const x=unitApi(u&&u.name);if(!x||!x.cost)continue;const lv=Math.max(1,Math.min(3,+u.stars||1));const cur=m.get(x.name)||{name:x.name,stars:0,copies:0};cur.stars=Math.max(cur.stars,lv);cur.copies+=3**(lv-1);m.set(x.name,cur)}
+    S.units=[...m.values()];
+    const its=[];for(const u of st.units)for(const i of (u&&u.items)||[]){const x=itemApi(i);if(x)its.push(x.name)}
+    for(const i of st.benchItems||[]){const x=itemApi(i&&i.name||i);if(x)for(let k=0;k<Math.min(9,+(i&&i.count)||1);k++)its.push(x.name)}
+    S.items=its;
+  }
+  for(const k of ["gold","level","stage","hp"])if(st[k]!=null&&st[k]!==""){S[k]=String(st[k]);const el=$("f-"+k);if(el&&document.activeElement!==el)el.value=S[k]}
+  clearTimeout(liveT);liveT=setTimeout(()=>{save();renderPick();renderLive()},120);
+}
+function liveBought(names){let ch=false;for(const n of names||[]){const x=unitApi(n);if(!x||!x.cost)continue;ch=true;const u=S.units.find(v=>v.name===x.name);if(u){u.copies=(u.copies||3**((u.stars||1)-1))+1;u.stars=u.copies>=9?3:u.copies>=3?2:1}else S.units.push({name:x.name,stars:1,copies:1});const g=parseInt(S.gold);if(!isNaN(g)){S.gold=String(Math.max(0,g-(x.cost||1)));const el=$("f-gold");if(el)el.value=S.gold}}if(ch){save();renderPick()}}
+function liveOff(){LIVE.src="";renderLive()}
+function unitNames(){return (CAT?.units||[]).filter(u=>u.cost&&u.cost<=7).map(u=>u.name)}
+window.TBC={setLive,liveBought,liveOff,unitApi,itemApi,unitNames,setLiveNote:n=>{LIVE.note=n||"";renderLive()},ready,t,esc,getData:()=>D,setData,setImage,askCoach,askOpener,getAdvice:()=>advice,getOpenAdvice:()=>openAdvice,getTab:()=>S.tab,ai,showTab,refreshTexts:texts,itemOf,compAny,scoutImage,scText:sc,htText:ht,setLobbyFromHistory,setMyName:n=>{if(!S.myName){S.myName=n;save();texts()}},itemNames:()=>ITEMS.filter(i=>i.kind!=="component").map(i=>i.name)};
 }

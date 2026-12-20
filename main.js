@@ -1,7 +1,7 @@
 // TFT Bunny Coach — Electron main process.
 // Serves the app from app:// and gives the page the same small "desktop" API it used inside Claude
 // (files, running curl/PowerShell, global shortcuts, notifications, window control).
-const { app, BrowserWindow, ipcMain, globalShortcut, Notification, protocol, net, screen, shell, Menu } = require("electron");
+const { app, BrowserWindow, ipcMain, globalShortcut, Notification, protocol, net, screen, shell, Menu, desktopCapturer } = require("electron");
 const path = require("path");
 const fs = require("fs");
 const os = require("os");
@@ -107,6 +107,89 @@ ipcMain.handle("win:close", () => { if (win) win.close(); });
 ipcMain.handle("win:minimize", () => { if (win) win.minimize(); });
 ipcMain.handle("app:version", () => app.getVersion());
 
+// ---------------- live game state ----------------
+const sendLive = (msg) => { if (win && !win.isDestroyed()) win.webContents.send("live", msg); };
+const liveState = { gep: "off", gepGame: null, gepFeatures: null, gepLast: 0, gepError: "", screen: "off", screenMsg: "", window: "" };
+
+// 1) Overwolf game events (only when started with ow-electron and Overwolf dev credentials)
+const TFT_IDS = new Set([21570, 5426, 28164]);
+const GEP_FEATURES = ["me", "store", "board", "bench", "match_info", "roster", "game_info"]; // no augment data
+function setupOverwolf() {
+  if (!app.overwolf || !app.overwolf.packages) { liveState.gep = "unavailable"; return; }
+  liveState.gep = "loading";
+  app.overwolf.packages.on("failed-to-initialize", (_e, name) => { if (name === "gep") { liveState.gep = "failed"; sendLive({ type: "status", ...liveState }); } });
+  app.overwolf.packages.on("ready", (_e, name) => {
+    if (name !== "gep") return;
+    const gep = app.overwolf.packages.gep; liveState.gep = "ready"; sendLive({ type: "status", ...liveState });
+    gep.on("game-detected", async (e, gameId, gname) => {
+      if (!TFT_IDS.has(gameId) && !/teamfight|tft|league of legends/i.test(String(gname))) return;
+      e.enable(); liveState.gepGame = gameId; liveState.gep = "game";
+      for (let i = 0; i < 10; i++) {
+        try { await gep.setRequiredFeatures(gameId, GEP_FEATURES); liveState.gepFeatures = GEP_FEATURES; break; }
+        catch (err) { liveState.gepError = String(err && err.message || err); await new Promise((s) => setTimeout(s, 2000)); }
+      }
+      sendLive({ type: "status", ...liveState });
+      try { const info = await gep.getInfo(gameId); sendLive({ type: "gep-snapshot", info }); } catch {}
+    });
+    gep.on("new-info-update", (_e, gameId, data) => { liveState.gepLast = Date.now(); sendLive({ type: "gep-info", gameId, data }); });
+    gep.on("new-game-event", (_e, gameId, data) => { liveState.gepLast = Date.now(); sendLive({ type: "gep-event", gameId, data }); });
+    gep.on("game-exit", () => { liveState.gep = "ready"; liveState.gepGame = null; sendLive({ type: "status", ...liveState }); sendLive({ type: "gep-exit" }); });
+    gep.on("elevated-privileges-required", () => { liveState.gep = "elevated"; sendLive({ type: "status", ...liveState }); });
+    gep.on("error", (_e, _g, err) => { liveState.gepError = String(err); });
+  });
+}
+
+// 2) Shop read from the screen (local OCR of the TFT window)
+const { ShopReader } = require("./native/shopreader");
+let capWin = null, reader = null, scrTimer = null, capId = null;
+const TFT_WIN = /league of legends \(tm\) client|teamfight tactics|^tft$|^tft[ -]?client/i;
+function ensureReader() {
+  if (reader) return reader;
+  reader = new ShopReader({
+    dataDir: app.getPath("userData"),
+    langPath: path.join(__dirname, "node_modules", "@tesseract.js-data", "eng", "4.0.0").replace("app.asar", "app.asar.unpacked"),
+    onShop: (s) => { if (process.env.TBC_DEBUG) console.log("SHOP", JSON.stringify(s)); sendLive({ type: "shop", ...s }); },
+    onStatus: (s, msg) => { if (liveState.screen !== s || msg) { liveState.screen = s; liveState.screenMsg = msg || ""; sendLive({ type: "status", ...liveState }); } },
+  });
+  return reader;
+}
+function ensureCapWin() {
+  if (capWin && !capWin.isDestroyed()) return capWin;
+  capWin = new BrowserWindow({ show: false, width: 200, height: 100, webPreferences: { preload: path.join(__dirname, "native", "capture-preload.js"), contextIsolation: true, sandbox: true, backgroundThrottling: false } });
+  capWin.loadFile(path.join(__dirname, "native", "capture.html"));
+  if (process.env.TBC_DEBUG) capWin.webContents.on("console-message", (_e, lvl, msg) => console.log("CAPLOG", lvl, msg));
+  return capWin;
+}
+ipcMain.on("cap:frame", async (_e, png, meta) => { if (process.env.TBC_DEBUG) console.log("FRAME", png.length, JSON.stringify(meta)); const r = await ensureReader().frame(png, meta); if (process.env.TBC_DEBUG) console.log("RES", r, JSON.stringify(reader.debug), liveState.screen, liveState.screenMsg); if (r === "confirm" && capWin && !capWin.isDestroyed()) capWin.webContents.send("cap:force"); });
+ipcMain.on("cap:status", (_e, s, msg) => { if (process.env.TBC_DEBUG) console.log("CAPSTATUS", s, msg); liveState.screen = s; liveState.screenMsg = msg; sendLive({ type: "status", ...liveState }); });
+async function scanWindows() {
+  try {
+    const srcs = await desktopCapturer.getSources({ types: ["window"], thumbnailSize: { width: 0, height: 0 }, fetchWindowIcons: false });
+    const s = srcs.find((x) => TFT_WIN.test(String(x.name).trim()) && !/bunny|metatft|coach/i.test(x.name));
+    if (process.env.TBC_DEBUG) console.log("WINS", srcs.map((x) => x.name).join(" | "));
+    if (s && s.id !== capId) {
+      capId = s.id; liveState.window = s.name; ensureReader().reset();
+      const cw = ensureCapWin(); const go = () => cw.webContents.send("cap:start", s.id);
+      if (cw.webContents.isLoading()) cw.webContents.once("did-finish-load", go); else go();
+    } else if (!s && capId) {
+      capId = null; liveState.window = ""; liveState.screen = "waiting"; if (capWin && !capWin.isDestroyed()) capWin.webContents.send("cap:stop");
+      sendLive({ type: "status", ...liveState });
+    } else if (!s) { if (liveState.screen !== "waiting") { liveState.screen = "waiting"; sendLive({ type: "status", ...liveState }); } }
+  } catch (e) { liveState.screen = "error"; liveState.screenMsg = String(e && e.message || e); }
+}
+ipcMain.handle("live:screen", (_e, on, names) => {
+  if (names && names.length) ensureReader().setNames(names);
+  if (on && !scrTimer) { liveState.screen = "waiting"; scanWindows(); scrTimer = setInterval(scanWindows, 3000); }
+  if (!on && scrTimer) { clearInterval(scrTimer); scrTimer = null; capId = null; liveState.screen = "off"; if (capWin && !capWin.isDestroyed()) capWin.webContents.send("cap:stop"); if (reader) reader.stop(); }
+  return { ...liveState };
+});
+ipcMain.handle("live:status", () => ({ ...liveState }));
+ipcMain.handle("live:diag", async () => {
+  let wins = [];
+  try { wins = (await desktopCapturer.getSources({ types: ["window"], thumbnailSize: { width: 0, height: 0 }, fetchWindowIcons: false })).map((x) => x.name).filter(Boolean).slice(0, 40); } catch {}
+  return { ...liveState, windows: wins, ocr: reader ? reader.debug : null, shotFile: path.join(app.getPath("userData"), "shop-last.png"), overwolf: !!app.overwolf };
+});
+
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null);
   protocol.handle("app", (req) => {
@@ -116,7 +199,11 @@ app.whenReady().then(() => {
     if (!file.startsWith(APP_DIR)) return new Response("forbidden", { status: 403 });
     return net.fetch(pathToFileURL(file).toString());
   });
+  setupOverwolf();
   win = createWindow();
+  if (process.env.TBC_FAKE_GEP) { // test hook: replay recorded game events from a JSON file
+    win.webContents.once("did-finish-load", () => { try { const list = JSON.parse(fs.readFileSync(process.env.TBC_FAKE_GEP, "utf8")); list.forEach((msg, i) => setTimeout(() => sendLive(msg), 2500 + i * 300)); } catch (e) { console.error(e); } });
+  }
   app.on("second-instance", () => { if (win) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } });
   if (app.isPackaged) {
     try {

@@ -15,6 +15,12 @@ const desktop = {
   os: { homedir: () => ipcRenderer.invoke("os:homedir"), tmpdir: () => ipcRenderer.invoke("os:tmpdir") },
   childProcess: { exec: (cmd, o) => ipcRenderer.invoke("exec", cmd, o) },
   http: { get: (url) => ipcRenderer.invoke("http:get", url), many: (jobs, conc) => ipcRenderer.invoke("http:many", jobs, conc) },
+  live: {
+    on: (cb) => ipcRenderer.on("live", (_e, m) => { try { cb(m); } catch {} }),
+    screen: (on, names) => ipcRenderer.invoke("live:screen", on, names),
+    status: () => ipcRenderer.invoke("live:status"),
+    diag: () => ipcRenderer.invoke("live:diag"),
+  },
   notification: { show: (o) => ipcRenderer.invoke("notify", o) },
   globalShortcut: { register: async (acc, cb) => { shortcuts[acc] = cb; const ok = await ipcRenderer.invoke("gs:register", acc); if (!ok) throw new Error("shortcut taken: " + acc); } },
   permissions: { state: async () => ({ ...ALL }), request: async () => ({ ...ALL }), manage: async () => {} },

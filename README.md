@@ -21,6 +21,19 @@ On first start the app downloads the latest MetaTFT and BunnyMuffins data (about
 
 The app only reads data; it never sends input to the game.
 
+## Live game state (shop, board, bench)
+
+Two ways, both on the **Coach** tab:
+
+**1. Shop from the screen (works in the installed app).** While TFT is open, the app reads the 5 shop slots from the TFT window with local OCR (nothing leaves your PC, no AI). When a unit disappears from an otherwise unchanged shop, it is added to your units and its cost is taken off your gold. Selling is not visible on screen, so remove sold units with a click. TFT must be in Borderless or Windowed mode (exclusive fullscreen gives a black picture). Toggle with **Šop sa ekrana**.
+
+**2. Overwolf game events (shop, board, bench, items, gold, level, stage, all live).** Overwolf only allows this with your own developer access:
+1. Apply at [console.overwolf.com](https://console.overwolf.com) (submit an app idea). After approval open *Profile → API Keys* and create a key.
+2. Download this repo (*Code → Download ZIP*), extract it, close the installed TFT Bunny Coach, and double-click **`Pokreni-Overwolf.cmd`**.
+3. The first time it asks for your Overwolf email and API key (stored encrypted for your Windows user; run with `-Reset` to change them), installs what it needs and starts the app. The Coach tab then shows "Overwolf: povezan sa TFT ✓" during a game.
+
+Overwolf's dev mode only works when started this way (not from the installed .exe). Augment data is never read.
+
 ## Develop
 
 ```

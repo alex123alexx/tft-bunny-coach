@@ -1,0 +1,33 @@
+<!doctype html><html><head><meta charset="utf-8"><title>capture</title></head><body>
+<video id="v" muted playsinline></video><canvas id="c"></canvas><canvas id="s" width="96" height="12"></canvas>
+<script>
+// Hidden window: streams the TFT game window and sends the bottom strip (where the shop is) to the main process
+// whenever it changes. Nothing is sent anywhere else.
+const v=document.getElementById("v"),c=document.getElementById("c"),sc=document.getElementById("s");
+let stream=null,timer=null,last=null,force=false,STRIP=0.17;
+async function start(id){
+  stop();
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{mandatory:{chromeMediaSource:"desktop",chromeMediaSourceId:id,maxWidth:2560,maxHeight:1440,maxFrameRate:4}}});
+    v.srcObject=stream;await v.play();
+    timer=setInterval(tick,600);window.cap.status("capturing");
+  }catch(e){window.cap.status("error",String(e&&e.message||e))}
+}
+function stop(){clearInterval(timer);timer=null;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}last=null}
+function tick(){try{tick2()}catch(e){console.error("tick",e&&e.message)}}
+function tick2(){
+  const W=v.videoWidth,H=v.videoHeight;if(!W||!H)return;
+  const sh=Math.round(H*STRIP),y0=H-sh,scale=Math.min(1,1920/W);
+  c.width=Math.round(W*scale);c.height=Math.round(sh*scale);
+  const g=c.getContext("2d",{willReadFrequently:true});g.drawImage(v,0,y0,W,sh,0,0,c.width,c.height);
+  const s=sc.getContext("2d",{willReadFrequently:true});s.drawImage(c,0,0,96,12);
+  const d=s.getImageData(0,0,96,12).data;const sig=new Uint8Array(96*12);let sum=0;
+  for(let i=0;i<sig.length;i++){sig[i]=(d[i*4]*3+d[i*4+1]*6+d[i*4+2])/10;sum+=sig[i]}
+  const mean=sum/sig.length;
+  let diff=999;if(last){diff=0;for(let i=0;i<sig.length;i++)diff+=Math.abs(sig[i]-last[i]);diff/=sig.length}
+  if(diff<3&&!force)return;
+  last=sig;force=false;
+  c.toBlob(b=>b&&b.arrayBuffer().then(buf=>window.cap.frame(new Uint8Array(buf),{w:c.width,h:c.height,fullW:W,fullH:H,mean})),"image/png");
+}
+window.cap.onStart(id=>start(id));window.cap.onStop(()=>stop());window.cap.onForce(()=>{force=true});
+</script></body></html>
