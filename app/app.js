@@ -946,7 +946,7 @@ const getJSON=u=>fetch(u,{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error(u
 calcInit();
 const ready=Promise.all([getJSON("data.json"),getJSON("catalog.json")]).then(([d,c])=>{buildCatalog(c);D=d;refresh();return d}).catch(e=>{$("srcline").textContent="Load error: "+e.message});
 ai();
-/* ---------- live game state (Overwolf game events or the shop read from the screen) ---------- */
+/* ---------- live game state (the shop read from the screen) ---------- */
 const LIVE={src:"",at:0,note:""};let liveT=null;
 const LT2={sr:{ow:"Uživo iz igre (Overwolf): šop, board, klupa, zlato i level se ažuriraju sami.",scr:"Uživo: šop se čita sa ekrana; kupljene jedinice se dodaju same (prodaju obriši klikom).",ago:"pre {s} s"},en:{ow:"Live from the game (Overwolf): shop, board, bench, gold and level update by themselves.",scr:"Live: the shop is read from the screen; bought units are added by themselves (remove sold ones with a click).",ago:"{s}s ago"}};
 function renderLive(){const el=$("live-status");if(!el)return;if(!LIVE.src){el.classList.add("hide");return}const L=LT2[S.lang]||LT2.sr;el.classList.remove("hide");el.textContent="● "+(LIVE.src==="overwolf"?L.ow:L.scr)+(LIVE.note?" "+LIVE.note:"")}

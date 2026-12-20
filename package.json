@@ -1,7 +1,7 @@
 {
   "name": "tft-bunny-coach",
   "productName": "TFT Bunny Coach",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "TFT coach for Windows: MetaTFT stats, BunnyMuffins guides, leveling calculator and automatic lobby scouting.",
   "main": "main.js",
   "author": "alex123alexx",
@@ -10,8 +10,7 @@
   "scripts": {
     "start": "electron .",
     "dist": "electron-builder --win --publish never",
-    "release": "electron-builder --win --publish always",
-    "start:ow": "ow-electron ."
+    "release": "electron-builder --win --publish always"
   },
   "dependencies": {
     "@tesseract.js-data/eng": "^1.0.0",
@@ -20,8 +19,7 @@
   },
   "devDependencies": {
     "electron": "^33.2.1",
-    "electron-builder": "^25.1.8",
-    "@overwolf/ow-electron": "^44.11.3"
+    "electron-builder": "^25.1.8"
   },
   "build": {
     "appId": "com.alex123alexx.tftbunnycoach",
@@ -66,10 +64,5 @@
       }
     ],
     "asar": false
-  },
-  "overwolf": {
-    "packages": [
-      "gep"
-    ]
   }
 }

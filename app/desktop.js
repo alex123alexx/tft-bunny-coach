@@ -229,34 +229,11 @@ $out | Select-Object -Unique | ForEach-Object { Write-Output $_ }`;
       if(can("notifications"))desk.notification.show({body:window.TBC.htText("loaded",{n})}).catch(()=>{});
     }catch(e){if(force)st2().textContent=String(e.message||e).slice(0,160)}finally{lobbyBusy=false}
   }
-  // ---- live game state: Overwolf game events (board, bench, shop, gold, level) and/or the shop read from the screen ----
+  // ---- live shop read from the TFT window (local OCR in the desktop app) ----
   if(desk.live){
-    const LV={board:{},bench:{},benchItems:[],me:{},owAt:0,local:null,scr:store.get("screenShop",true)};
-    const pj=v=>{if(typeof v==="string"){try{return JSON.parse(v)}catch{return v}}return v};
-    const pieces=o=>Object.values(pj(o)||{}).filter(p=>p&&p.name).map(p=>({name:p.name,stars:+p.level||1,items:[p.item_1,p.item_2,p.item_3].filter(Boolean)}));
-    const pushUnits=()=>window.TBC.setLive({units:[...pieces(LV.board),...pieces(LV.bench)],benchItems:LV.benchItems},"overwolf");
-    function onInfo(d){
-      if(!d)return;const v=pj(d.value);LV.owAt=Date.now();
-      switch(d.key){
-        case "board_pieces":LV.board=v||{};pushUnits();break;
-        case "bench_pieces":LV.bench=v||{};pushUnits();break;
-        case "shop_pieces":{const s=pj(v)||{};window.TBC.setLive({shop:[1,2,3,4,5].map(i=>(s["slot_"+i]||{}).name||null)},"overwolf");break}
-        case "gold":window.TBC.setLive({gold:parseInt(v)},"overwolf");break;
-        case "health":window.TBC.setLive({hp:parseInt(v)},"overwolf");break;
-        case "xp":{const x=pj(v)||{};if(x.level)window.TBC.setLive({level:+x.level},"overwolf");break}
-        case "round_type":{const x=pj(v)||{};if(x.stage)window.TBC.setLive({stage:x.stage},"overwolf");break}
-        case "player_status":{const ps=pj(v)||{};for(const [n,p] of Object.entries(ps))if(p&&(p.localplayer===true||p.localplayer==="true"))LV.local={name:n,tag:p.tag_line};break}
-        case "item_bench":{const all=pj(v);const arr=Array.isArray(all)?all:Object.values(all||{});const me=arr.find(x=>x&&LV.local&&(x.tag_line===LV.local.tag||x.summoner_name===LV.local.name||x.name===LV.local.name));if(me){LV.benchItems=(pj(me.bench_items)||[]).map(i=>({name:i.name,count:+i.count||1}));pushUnits()}break}
-      }
-    }
-    function onSnapshot(info){try{const inf=(info&&info.info)||info||{};for(const [cat,obj] of Object.entries(inf))if(obj&&typeof obj==="object")for(const [key,value] of Object.entries(obj))onInfo({category:cat,key,value})}catch{}}
-    const owActive=()=>Date.now()-LV.owAt<60000;
+    const LV={scr:store.get("screenShop",true)};
     desk.live.on(m=>{
-      if(m.type==="gep-info")onInfo(m.data);
-      else if(m.type==="gep-snapshot")onSnapshot(m.info);
-      else if(m.type==="gep-event"){const k=m.data&&m.data.key;if(k==="match_start"){LV.board={};LV.bench={};LV.benchItems=[];window.TBC.setLive({units:[],shop:[]},"overwolf")}}
-      else if(m.type==="gep-exit"){window.TBC.liveOff()}
-      else if(m.type==="shop"&&!owActive()){window.TBC.setLive({shop:m.shop||[]},"screen");if((m.bought||[]).length)window.TBC.liveBought(m.bought)}
+      if(m.type==="shop"){window.TBC.setLive({shop:m.shop||[]},"screen");if((m.bought||[]).length)window.TBC.liveBought(m.bought)}
       else if(m.type==="status")paintLive(m);
     });
     const lbtn=$("live-btn"),lst=$("live-st");
@@ -265,8 +242,6 @@ $out | Select-Object -Unique | ForEach-Object { Write-Output $_ }`;
       lbtn.textContent=LV.scr?(en?"Screen shop: ON":"Šop sa ekrana: UKLJ"):(en?"Screen shop: OFF":"Šop sa ekrana: ISKLJ");lbtn.classList.toggle("on",LV.scr);
       if(!s||!lst)return;
       const parts=[];
-      const ow={unavailable:en?"Overwolf: not started (run Start-Overwolf)":"Overwolf: nije pokrenut (pokreni preko Pokreni-Overwolf)",loading:en?"Overwolf: loading…":"Overwolf: učitava…",failed:en?"Overwolf: no access (check your Overwolf key)":"Overwolf: nema pristup (proveri Overwolf ključ)",ready:en?"Overwolf: ready, waiting for TFT":"Overwolf: spreman, čeka TFT",game:en?"Overwolf: connected to TFT ✓":"Overwolf: povezan sa TFT ✓",elevated:en?"Overwolf: TFT runs as admin, start the app as admin too":"Overwolf: TFT radi kao admin, pokreni i aplikaciju kao admin"}[s.gep];
-      if(ow)parts.push(ow);
       if(LV.scr){const sc={waiting:en?"screen: waiting for the TFT window":"ekran: čeka TFT prozor",capturing:(en?"screen: reading the shop ✓":"ekran: čita šop ✓")+(s.window?` (${s.window})`:""),black:en?"screen: black picture, set TFT to Borderless/Windowed":"ekran: crna slika, prebaci TFT u Borderless/Windowed",error:(en?"screen error: ":"greška ekrana: ")+(s.screenMsg||"")}[s.screen];if(sc)parts.push(sc)}
       lst.textContent=parts.join(" · ");
     }
