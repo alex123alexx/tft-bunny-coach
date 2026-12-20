@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TFT Bunny Coach</title>
+<meta name="claude:search" content="A Teamfight Tactics coach built on MetaTFT statistics, with BunnyMuffins guides in their own tab. Browse comps by tier with hex-board positioning, champion portraits and item icons, paste or hotkey-capture a game screenshot, and an AI picks the comp, shop buys within your gold, item slams and where to place your units. Uses MetaTFT early-comp statistics for level-by-level transitions and win rates. Suggests BunnyMuffins openers (what to hold, win or lose streak, early boards and which comps they lead to). Includes a stage plan and a chat. Serbian and English; installable as a desktop app with an always-on-top mini window.">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access", "shortcuts", "overlay", "notifications"]}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f1f4,#120e17);--panel:light-dark(#ffffff,#1d1724);--line:light-dark(#e7dbe3,#2f2639);--ink:light-dark(#1d1322,#f3ecf6);--mute:light-dark(#6f6177,#a79bb1);--pink:light-dark(#d4337f,#ff79b4);--pinkbg:light-dark(#ffe1ef,#3a1830);--mint:light-dark(#127a66,#5fe0c3);--warn:light-dark(#a1361b,#ff9b80);--c1:#8c93a1;--c2:#2fae63;--c3:#2f86d6;--c4:#a34fd9;--c5:#e0a21b;--c7:#e8577f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Lexend,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0}button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}.mute{color:var(--mute)}.hide{display:none!important}
+.btn{min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--panel);font-weight:600;display:inline-flex;align-items:center;gap:8px}
+.btn.go{background:var(--pink);border-color:var(--pink);color:#fff}.btn:disabled{opacity:.55;cursor:default}.btn.sm{min-height:36px;padding:0 12px;font-size:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.row>*{flex:0 0 auto}.row>span{flex:1 1 200px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--pink);color:#fff;app-region:drag}
+header .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding-top:16px;padding-bottom:16px}
+header h1{font-size:clamp(28px,5vw,44px);font-weight:800}
+header p{margin:4px 0 0;font-size:14px;opacity:.9}
+header button,header select{app-region:no-drag}
+.hbtn{min-height:40px;padding:0 14px;border:2px solid #fff;border-radius:12px;background:transparent;color:#fff;font-weight:600}
+.lang{display:flex;border:2px solid #fff;border-radius:12px;overflow:hidden}
+.lang button{min-height:36px;padding:0 12px;border:0;background:transparent;color:#fff;font-weight:600}.lang button.on{background:#fff;color:var(--pink)}
+nav{background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+nav .wrap{display:flex;gap:4px;overflow-x:auto}
+nav button{min-height:50px;padding:0 16px;border:0;background:none;font-weight:600;color:var(--mute);border-bottom:3px solid transparent;white-space:nowrap}
+nav button.on{color:var(--ink);border-color:var(--pink)}
+.banner{background:var(--pinkbg);border-bottom:1px solid var(--line)}.banner .wrap{padding-top:12px;padding-bottom:12px}
+body.native nav [data-tab="5"],body.native nav [data-tab="6"],body.native #drop,body.native #capture,body.native #capture2,body.native #ask-coach,body.native #coach-out,body.native #coach-status,body.native #t-coachhint,body.native #ask-open,body.native #open-status,body.native #open-out,body.native #t-lhint,body.native #desk-setup,body.native #install,body.native label:has(#monitor){display:none!important}
+body.native.mini header{-webkit-app-region:drag;user-select:none}body.native.mini header button,body.native.mini header input{-webkit-app-region:no-drag}
+.ncontrols{display:none;gap:6px;align-items:center}body.native .ncontrols{display:flex}body.native:not(.mini) .ncontrols .mini-only{display:none}
+.ncontrols input[type=range]{width:80px;accent-color:var(--pink)}
+</style>
+<header><div class="wrap"><div style="flex:1 1 240px"><h1>TFT Bunny Coach</h1><p id="srcline">BunnyMuffins…</p></div>
+<button id="install" class="hbtn hide"></button><button id="mini" class="hbtn hide"></button><span class="ncontrols"><input class="mini-only" type="range" id="opacity" min="30" max="100" step="5" title="Providnost / Opacity"><button class="hbtn mini-only" id="wmin" title="Minimize">–</button><button class="hbtn mini-only" id="wclose" title="Zatvori / Close">✕</button></span>
+<div class="lang"><button id="lang-sr" class="on">SR</button><button id="lang-en">EN</button></div></div></header>
+<div class="banner hide" id="desk"><div class="wrap row"><span id="desk-text"></span><button class="btn sm go" id="desk-setup"></button><button class="btn sm" id="desk-refresh"></button><label class="row" style="gap:6px;font-size:14px"><span id="t-monitor" style="flex:none">Monitor</span><select id="monitor" class="btn sm" style="padding:0 8px"><option value="0">1</option><option value="1">2</option><option value="2">3</option></select></label></div></div>
+<nav><div class="wrap" id="tabs"></div></nav>
+
+<style>
+main{padding:22px 0 60px}
+.grid2{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:880px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.drop{border:2px dashed var(--line);border-radius:16px;min-height:190px;display:grid;place-items:center;text-align:center;padding:16px;background:var(--bg);overflow:hidden}
+.drop.on{border-color:var(--pink);background:var(--pinkbg)}.drop img{max-width:100%;max-height:320px;border-radius:10px;display:block}
+.drop b{display:block;font-size:20px;margin-bottom:6px}
+.fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}
+.fields label{font-size:13px;color:var(--mute);display:grid;gap:4px}
+.fields input,.search{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 12px;font-size:16px;width:100%}
+.pick h3{font-size:15px;margin:16px 0 8px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.grp{font-size:12px;color:var(--mute);margin:8px 0 4px}
+.icons{display:flex;flex-wrap:wrap;gap:6px;max-height:228px;overflow:auto;padding:2px}
+.ic{width:46px;height:46px;border-radius:10px;border:2px solid var(--line);background:#2a2233 center/cover no-repeat;padding:0;position:relative;flex:none}
+.ic.unit{border-width:3px}.ic span{position:absolute;inset:auto 0 0;font-size:9px;line-height:1.3;background:rgb(0 0 0/.62);color:#fff;border-radius:0 0 7px 7px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:0 2px}
+.ic.txt{width:auto;min-width:46px;padding:0 10px;background:var(--bg);color:var(--ink);font-size:13px}
+.sel{display:flex;flex-wrap:wrap;gap:8px;min-height:20px;margin-bottom:8px}
+.st{position:absolute;top:-8px;left:50%;transform:translateX(-50%);font-size:11px;color:#ffd24a;text-shadow:0 0 2px #000;white-space:nowrap}
+.chip{min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);font-size:14px;display:inline-flex;align-items:center;gap:6px}
+.out h2{font-size:28px;margin:4px 0 6px}.out h3{font-size:15px;margin:18px 0 8px;color:var(--pink)}
+.tag{display:inline-block;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:600;background:var(--pinkbg);color:var(--pink)}
+.shop{display:grid;gap:6px}.shop>div{display:grid;grid-template-columns:62px 40px minmax(0,1fr);gap:10px;align-items:center;padding:8px 10px;border-radius:12px;background:var(--bg)}
+.act{font-weight:800;font-size:12px;text-align:center;border-radius:8px;padding:4px 0}
+.BUY{background:var(--mint);color:var(--bg)}.HOLD{background:var(--c5);color:#1d1322}.SKIP{background:var(--line);color:var(--mute)}
+.av{width:40px;height:40px;border-radius:9px;border:2px solid var(--line);background:#2a2233 center/cover no-repeat;display:inline-block;flex:none;vertical-align:middle}
+.ii{width:24px;height:24px;border-radius:5px;vertical-align:middle;display:inline-block;background:#2a2233 center/cover no-repeat;flex:none}
+.slam{display:flex;align-items:center;gap:10px;padding:6px 0}
+.match{display:grid;gap:8px;margin-top:10px}.match button{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg)}
+.err{color:var(--warn);font-weight:600}ul.lines{margin:0;padding-left:20px;display:grid;gap:5px}
+ul.lines li.sub{list-style:none;margin-left:6px;padding-left:14px;border-left:2px solid var(--line);color:var(--mute);font-size:15px}
+.spin{display:inline-block;width:18px;height:18px;border:3px solid var(--line);border-top-color:var(--pink);border-radius:50%;animation:sp 1s linear infinite;vertical-align:middle;margin-right:8px}@keyframes sp{to{transform:rotate(360deg)}}
+.board{width:100%;height:auto;display:block;background:light-dark(#2a2233,#0c0910);border-radius:14px}
+.board .hx{fill:light-dark(#3a3145,#1f1828);stroke:light-dark(#54486a,#352b42);stroke-width:1.5}
+.board text{font:600 8.5px Lexend,sans-serif;fill:#fff;text-anchor:middle;pointer-events:none}.board .lbl{font-size:8px;fill:#a79bb1;font-weight:400}
+.vtabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.vtabs button{min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);font-size:14px;font-weight:600}.vtabs button.on{background:var(--pink);color:#fff;border-color:var(--pink)}
+.carry{display:grid;gap:6px;margin-top:10px;font-size:14px}.carry>div{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+</style>
+<main class="wrap">
+
+<section id="v-coach" class="grid2">
+  <div class="card">
+    <div class="drop" id="drop" tabindex="0">
+      <div id="drop-empty"><b id="t-drop"></b><span class="mute" id="t-drop2"></span><div style="margin-top:12px"><label class="btn"><span id="t-file"></span><input type="file" id="file" accept="image/*" hidden></label> <button class="btn go hide" id="capture"></button></div></div>
+      <img id="shot" class="hide" alt="">
+    </div>
+    <div class="row" style="margin-top:10px"><button class="btn sm hide" id="clearshot">✕</button><span class="mute" id="t-shotnote" style="font-size:13px"></span></div>
+    <div class="fields">
+      <label><span id="t-stage"></span><input id="f-stage" placeholder="3-2"></label>
+      <label><span id="t-gold"></span><input id="f-gold" placeholder="30" inputmode="numeric"></label>
+      <label><span id="t-level"></span><input id="f-level" placeholder="6" inputmode="numeric"></label>
+      <label><span>HP</span><input id="f-hp" placeholder="70" inputmode="numeric"></label>
+    </div>
+    <div class="pick">
+      <h3><span id="t-units"></span><button class="chip" id="clr-units">✕</button></h3>
+      <p class="mute" style="font-size:13px;margin:0 0 8px" id="t-starhint"></p>
+      <div class="sel" id="sel-units"></div>
+      <div class="row" style="gap:8px;margin:4px 0 6px"><span class="mute" style="font-size:13px;flex:none" id="t-shopslots"></span><div class="sel" id="sel-shop" style="margin:0;flex:1 1 200px"></div><button class="chip" id="newround"></button></div>
+      <div class="vtabs" id="addmode"></div>
+      <input class="search" id="q-units">
+      <div class="icons" id="ch-units" style="margin-top:8px"></div>
+      <h3><span id="t-items"></span><button class="chip" id="clr-items">✕</button></h3>
+      <div class="sel" id="sel-items"></div>
+      <input class="search" id="q-items">
+      <div id="ch-items" style="margin-top:4px"></div>
+      <h3><span id="t-augs"></span><button class="chip" id="clr-augs">✕</button></h3>
+      <div class="sel" id="sel-augs"></div>
+      <input class="search" id="q-augs">
+      <div class="icons" id="ch-augs" style="margin-top:8px"></div>
+    </div>
+  </div>
+  <div style="display:grid;gap:18px">
+    <div class="card out" id="instant-card"><h2 style="font-size:22px;margin:0" id="t-ih"></h2><p class="mute" style="font-size:13px;margin:4px 0 12px" id="t-isub"></p><div id="instant"></div></div>
+    <div class="card">
+      <div class="row"><button class="btn" id="ask-coach"></button><span class="mute" id="coach-status" style="font-size:14px"></span></div>
+      <div class="out" id="coach-out"><p class="mute" id="t-coachhint"></p></div>
+    </div>
+    <div class="card"><h3 style="font-size:17px" id="t-closest"></h3><p class="mute" style="font-size:14px;margin:6px 0 0" id="t-closest2"></p><div class="match" id="match"></div></div>
+  </div>
+</section>
+
+<style>
+.mnode{padding:12px 14px;border-radius:14px;background:var(--bg);display:grid;gap:6px}
+.marrow{text-align:center;color:var(--mute);font-size:20px;line-height:1.3}
+.mopts{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(330px,1fr))}
+.mopt{text-align:left;display:grid;gap:6px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--panel)}.mopt:hover{border-color:var(--pink)}
+.mu{position:relative;display:inline-flex}.mu.new .av{box-shadow:0 0 0 3px var(--pink)}.mu.own .av{outline:3px solid var(--mint);outline-offset:-1px}
+.st2{position:absolute;top:-8px;left:50%;transform:translateX(-50%);font-size:10px;color:#ffd24a;text-shadow:0 0 2px #000;white-space:nowrap}
+.mstat{font-size:13px;color:var(--mute)}.mstat .good{color:var(--mint)}.mstat .bad{color:var(--warn)}
+.mh{margin:4px 0 8px;font-size:15px;color:var(--pink)}.chip.on{border-color:var(--pink);background:var(--pinkbg)}.ic.shop{border-style:dashed;border-color:var(--pink)}.cp.small .chip{min-height:28px;font-size:12px;padding:0 8px}.match .mu .av{width:30px!important;height:30px!important}
+.holds{display:grid;gap:18px;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));margin-top:12px}
+.hl{padding:14px;border-radius:14px;background:var(--bg)}.hl h3{font-size:16px;margin:0 0 10px}
+.hrow{display:grid;grid-template-columns:32px minmax(0,1fr);gap:10px;align-items:center;margin:6px 0}
+.hrow .tb{width:32px;height:32px;font-size:15px;border-radius:9px}.tF{background:#7a7f8c}.tOp{background:var(--pink);width:38px;height:38px;font-size:14px}
+.own .av{box-shadow:0 0 0 3px var(--mint);border-color:var(--mint)!important}
+.cards.opcards{grid-template-columns:repeat(auto-fill,minmax(340px,1fr))}.opc{align-content:start}.opc .chip{min-height:30px;font-size:13px;padding:0 10px}
+.opc .clamp{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:13px;color:var(--mute);margin:0}
+.bk h4{margin:14px 0 6px;font-size:14px;color:var(--pink)}.bk:first-child h4{margin-top:6px}.bk li{font-size:14px}.bk li.hit{font-weight:600}
+.bk .chip{min-height:30px;font-size:13px;padding:0 10px}
+.tag.ok{background:var(--mint);color:var(--bg)}
+.tips{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}.tips>div{padding:12px 14px;border-radius:12px;background:var(--bg);border:2px solid transparent}.tips>div.mine{border-color:var(--pink)}
+.tips .chip{min-height:30px;font-size:13px;padding:0 10px}
+</style>
+<section id="v-open" class="hide">
+  <div class="grid2">
+    <div class="card">
+      <h2 style="font-size:24px" id="t-oh"></h2><p class="mute" id="t-otext" style="font-size:14px;margin:6px 0 0"></p>
+      <div id="open-state"></div>
+      <div class="row" style="margin-top:14px"><button class="btn go" id="ask-open"></button><button class="btn hide" id="capture2"></button><button class="btn sm" data-tab="0" id="t-oedit"></button><span class="mute" id="open-status" style="font-size:14px"></span></div>
+      <div class="out" id="open-out"></div>
+    </div>
+    <div style="display:grid;gap:18px">
+      <div class="card"><h3 style="font-size:17px" id="t-mclose"></h3><div class="match" id="mt-close"></div></div>
+      <div class="card"><h3 style="font-size:17px" id="t-mearly"></h3><p class="mute" style="font-size:14px;margin:6px 0 10px" id="t-mearly2"></p><div class="vtabs" id="mt-etabs"></div><div class="match" id="mt-early"></div></div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:18px" id="mt-card"><h2 style="font-size:22px" id="t-mh"></h2><p class="mute" style="font-size:14px;margin:6px 0 12px" id="t-mhint"></p><div id="mt-path"></div></div>
+</section>
+<section id="v-bunny" class="hide">
+  <div class="card"><h2 style="font-size:26px" id="t-bh"></h2><p class="mute" style="font-size:14px;margin:6px 0 0" id="t-btext"></p></div>
+  <h2 style="font-size:24px;margin:26px 0 14px" id="t-btiers"></h2>
+  <div class="row" style="margin-bottom:16px"><input class="search" id="q-bcomps" style="max-width:420px"></div><div class="tiers" id="b-tiers"></div>
+  <h2 style="font-size:24px;margin:30px 0 14px" id="t-bopen"></h2>
+  <div class="grid2">
+    <div class="card"><h3 style="font-size:17px" id="t-oclosest"></h3><p class="mute" style="font-size:14px;margin:6px 0 0" id="t-oclosest2"></p><div class="match" id="open-match"></div></div>
+    <div class="card"><h3 style="font-size:17px" id="t-obroken"></h3><div id="open-broken"></div></div>
+  </div>
+  <div class="card" style="margin-top:18px"><h2 style="font-size:22px" id="t-oholds"></h2><p class="mute" style="font-size:14px;margin:6px 0 0" id="t-oholdhint"></p><div class="holds" id="open-holds"></div></div>
+  <h2 style="font-size:24px;margin:28px 0 14px" id="t-olib"></h2><div id="open-lib"></div>
+  <div class="card" style="margin-top:8px"><h2 style="font-size:22px" id="t-otips"></h2><input class="search" id="q-tips" style="max-width:420px;margin:12px 0"><div class="tips" id="open-tips"></div></div>
+</section>
+
+<style>
+.tiers{display:grid;gap:26px}.tierhead{display:flex;align-items:center;gap:12px;margin-bottom:12px}.tierhead h2{font-size:22px}
+.tb{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:22px;color:#fff;flex:none}
+.tS{background:#e2455f}.tA{background:#f08a24}.tB{background:#d3b419}.tC{background:#4aa86b}.tD{background:#5a8ad6}.tSpecial{background:#a54fd8}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.comp{text-align:left;display:grid;gap:8px;padding:14px;border-radius:16px;border:1px solid var(--line);background:var(--panel)}
+.comp:hover{border-color:var(--pink)}.comp h3{font-size:18px}.comp p{margin:0;font-size:13px;color:var(--mute)}.comp .board{border-radius:10px}
+.cp{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+</style>
+<section id="v-tiers" class="hide"><p class="mute" style="font-size:14px;margin:0 0 12px" id="t-mtlist"></p><div class="row" style="margin-bottom:16px"><input class="search" id="q-comps" style="max-width:420px"></div><div class="tiers" id="tiers"></div></section>
+
+<style>
+.dlg{position:fixed;inset:0;background:rgb(0 0 0/.55);display:grid;place-items:start center;padding:24px 12px;overflow:auto;z-index:20}
+.dlg .card{width:min(900px,100%);position:relative}.dlg h2{font-size:clamp(26px,4vw,36px);margin:6px 0 10px;padding-right:50px}
+.x{position:absolute;top:12px;right:12px;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg)}
+.sec h3{font-size:15px;color:var(--pink);margin:18px 0 8px}
+</style>
+<div class="dlg hide" id="dlg"><div class="card" id="dlg-card"></div></div>
+
+<style>
+.ctable{overflow:auto;margin-top:12px}.ctable table{border-collapse:collapse;width:100%;font-size:14px}.ctable th,.ctable td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}.ctable th{color:var(--mute);font-weight:600;font-size:13px}
+.ctable tr.buy td{background:var(--pinkbg)}.ctable tr.miss td{background:light-dark(#fff1ec,#2c1712)}.cdot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:middle}
+.cgrid{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin-top:10px}.fields select{min-height:44px}
+</style>
+<section id="v-calc" class="hide grid2">
+  <div class="card"><h2 style="font-size:24px" id="t-ch"></h2><p class="mute" style="font-size:13px;margin:6px 0 0" id="t-csub"></p>
+    <div class="fields" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+      <label><span id="t-cstage"></span><input id="c-stage" placeholder="3-2"></label>
+      <label><span id="t-clevel"></span><input id="c-level" inputmode="numeric" placeholder="6"></label>
+      <label><span id="t-cxp"></span><input id="c-xp" inputmode="numeric" placeholder="0"></label>
+      <label><span id="t-cgold"></span><input id="c-gold" inputmode="numeric" placeholder="30"></label>
+      <label><span id="t-cstreak"></span><input id="c-streak"></label>
+      <label><span id="t-cassume"></span><select id="c-assume" class="search"></select></label>
+    </div>
+    <label class="mute" style="font-size:13px;display:grid;gap:4px"><span id="t-cplan"></span><select id="c-plan" class="search"></select></label>
+    <div id="calc-plan" class="out" style="margin-top:10px"></div>
+  </div>
+  <div style="display:grid;gap:18px;align-content:start">
+    <div class="card"><h2 style="font-size:22px" id="t-rh"></h2><p class="mute" style="font-size:13px;margin:6px 0 0" id="t-rsub"></p>
+      <div class="fields" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+        <label style="grid-column:span 2"><span id="t-cunit"></span><input id="c-unit" list="c-units-list" placeholder="Jhin"><datalist id="c-units-list"></datalist></label>
+        <label><span id="t-cgoal"></span><select id="c-goal" class="search"></select></label>
+        <label><span id="t-chave"></span><input id="c-have" inputmode="numeric" placeholder="1"></label>
+        <label><span id="t-cothers"></span><input id="c-others" inputmode="numeric" placeholder="0"></label>
+        <label><span id="t-crgold"></span><input id="c-rgold" inputmode="numeric" placeholder="50"></label>
+        <label><span id="t-crlevel"></span><input id="c-rlevel" inputmode="numeric" placeholder="8"></label>
+      </div>
+      <div id="calc-roll"></div></div>
+    <div class="card"><h3 style="font-size:17px;margin:0" id="t-oh2"></h3><div id="calc-odds"></div></div>
+  </div>
+</section>
+<style>
+.lrow{padding:8px 10px;border-radius:12px;border:1px solid var(--line);background:var(--bg)}.lrow.on{border-color:var(--pink);box-shadow:0 0 0 2px var(--pinkbg)}
+.lres{text-align:left;display:grid;gap:4px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg)}.lres:hover{border-color:var(--pink)}
+</style>
+<section id="v-lobby" class="hide grid2">
+  <div class="card"><div class="row" style="justify-content:space-between"><h2 style="font-size:24px;margin:0" id="t-lh"></h2><button class="btn sm hide" id="scout-auto"></button></div><p class="mute" style="font-size:13px;margin:6px 0 8px" id="t-lsub"></p>
+    <div class="row" style="gap:8px;margin-bottom:8px"><label class="mute" style="font-size:13px;display:flex;gap:8px;align-items:center;flex:1 1 260px"><span id="t-lme" style="flex:none"></span><input class="search" id="l-me" style="min-height:36px;padding:4px 10px"></label><button class="chip" id="scout-now"></button></div>
+    <p style="font-size:13px;margin:0 0 6px" id="t-lhint2"></p><p class="mute" style="font-size:12px;margin:0 0 6px" id="t-lhint"></p><div class="row" style="margin:0 0 6px"><button class="chip hide" id="diag-btn">Dijagnostika / Diagnostics</button></div><pre id="diag-out" class="hide" style="white-space:pre-wrap;font-size:11px;max-height:340px;overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px;user-select:text"></pre><p style="font-size:14px;margin:0 0 10px;font-weight:600" id="scout-status"></p>
+    <div style="display:grid;gap:8px" id="lob-players"></div>
+    <div class="row" style="margin:12px 0 8px"><input class="search" id="lob-q" style="flex:1 1 200px"><button class="chip" id="lob-clear"></button></div>
+    <div class="icons" id="lob-units" style="max-height:260px"></div>
+  </div>
+  <div class="card out"><h2 style="font-size:22px" id="t-loh"></h2><p class="mute" style="font-size:13px;margin:6px 0 0" id="t-losub"></p><div id="lob-out"></div></div>
+</section>
+<section id="v-plan" class="hide grid2">
+  <div class="card"><h2 style="font-size:24px" id="t-planh"></h2><p class="mute" id="t-plantext"></p>
+    <label class="mute" style="font-size:13px" for="plan-comp" id="t-plancomp"></label>
+    <select id="plan-comp" class="search" style="margin:6px 0 14px"></select>
+    <button class="btn go" id="ask-plan"></button> <span class="mute" id="plan-status" style="font-size:14px"></span></div>
+  <div class="card out" id="plan-out"><p class="mute" id="t-planempty"></p></div>
+</section>
+
+<style>
+.chat{display:grid;gap:12px;max-height:62vh;overflow:auto;padding:4px}
+.msg{padding:12px 14px;border-radius:14px;max-width:88%;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.me{background:var(--pink);color:#fff;justify-self:end}.msg.ai{background:var(--bg);border:1px solid var(--line)}
+.ask{display:flex;gap:10px;margin-top:12px}.ask textarea{flex:1;min-height:52px;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:12px;font-size:16px;resize:vertical}
+</style>
+<section id="v-chat" class="hide card">
+  <div class="chat" id="chat"></div>
+  <form class="ask" id="chat-form"><textarea id="chat-in"></textarea><button class="btn go" id="chat-send" aria-label="Send">↑</button></form>
+  <div class="row" style="margin-top:8px"><button class="btn sm" id="chat-clear">✕</button><span class="mute" id="t-chatnote" style="font-size:13px"></span></div>
+</section>
+
+<p class="mute" style="font-size:13px;margin-top:30px" id="foot"></p>
+</main>
+
+<style>
+body.mini header h1{font-size:22px}body.mini header p,body.mini #lang-sr,body.mini #lang-en{display:none}
+body.mini main{padding-top:10px}body.mini .grid2{grid-template-columns:minmax(0,1fr)}
+body.mini #v-coach>div>.card:last-child,body.mini #v-coach>div>.card:nth-child(2){display:none}body.mini .pick .icons{max-height:150px}
+body.mini #v-open>:not(.grid2),body.mini #v-open .grid2>div:last-child,body.mini #v-bunny{display:none}body.mini .drop{min-height:90px}body.mini .drop img{max-height:120px}body.mini .card{padding:12px}
+</style>
+<script src="parse.js"></script>
+<script src="metatft.js"></script>
+<script src="app.js"></script>
+<script src="desktop.js"></script>
+</body>
+</html>

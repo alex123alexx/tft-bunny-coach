@@ -1,0 +1,33 @@
+# TFT Bunny Coach
+
+Windows app for Teamfight Tactics: MetaTFT stats (Platinum+), BunnyMuffins guides in their own tab, boards for every level, a leveling calculator and automatic lobby scouting. Everything is computed from data, no AI.
+
+## Install
+
+1. Open **[Releases](https://github.com/alex123alexx/tft-bunny-coach/releases/latest)** and download `TFT-Bunny-Coach-Setup-x.y.z.exe`.
+2. Run it. The installer is not code-signed, so Windows SmartScreen may say "Windows protected your PC": click **More info → Run anyway**.
+3. The app starts and adds a desktop shortcut. It updates itself when a new release is out.
+
+On first start the app downloads the latest MetaTFT and BunnyMuffins data (about 30 seconds) and refreshes it once a day.
+
+## Use
+
+- **Coach**: pick your units, items, gold and stage; advice updates instantly.
+- **Openeri / Kompovi**: openers, comps by tier, board for each level with substitutes.
+- **Kalkulator**: leveling and roll odds.
+- **Lobi**: during a game the app reads who is in your lobby (from the Riot/TFT client or the game) and pulls their recent games from MetaTFT to show what is open and what is contested.
+- **Mini** button: a small window that stays above the game, with an opacity slider. TFT must be in Borderless or Windowed mode.
+- Shortcuts: `Alt+Shift+K` check the lobby, `Alt+Shift+H` hide/show the window.
+
+The app only reads data; it never sends input to the game.
+
+## Develop
+
+```
+npm install
+npm start
+```
+
+Release: bump `version` in `package.json`, commit, then `git tag vX.Y.Z && git push --tags`. GitHub Actions builds the installer and publishes the release.
+
+Not affiliated with Riot Games, MetaTFT or BunnyMuffins. TFT Bunny Coach isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.

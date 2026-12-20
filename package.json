@@ -1,0 +1,38 @@
+{
+  "name": "tft-bunny-coach",
+  "productName": "TFT Bunny Coach",
+  "version": "1.0.0",
+  "description": "TFT coach for Windows: MetaTFT stats, BunnyMuffins guides, leveling calculator and automatic lobby scouting.",
+  "main": "main.js",
+  "author": "alex123alexx",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win --publish never",
+    "release": "electron-builder --win --publish always"
+  },
+  "dependencies": {
+    "electron-updater": "^6.3.9"
+  },
+  "devDependencies": {
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.alex123alexx.tftbunnycoach",
+    "productName": "TFT Bunny Coach",
+    "artifactName": "TFT-Bunny-Coach-Setup-${version}.${ext}",
+    "files": ["main.js", "preload.js", "app/**/*", "build/icon.ico", "package.json"],
+    "directories": { "output": "dist", "buildResources": "build" },
+    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }], "icon": "build/icon.ico" },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "TFT Bunny Coach"
+    },
+    "publish": [{ "provider": "github", "owner": "alex123alexx", "repo": "tft-bunny-coach", "releaseType": "release" }]
+  }
+}

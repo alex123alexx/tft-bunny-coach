@@ -1,0 +1,106 @@
+// TFT Bunny Coach — Electron main process.
+// Serves the app from app:// and gives the page the same small "desktop" API it used inside Claude
+// (files, running curl/PowerShell, global shortcuts, notifications, window control).
+const { app, BrowserWindow, ipcMain, globalShortcut, Notification, protocol, net, screen, shell, Menu } = require("electron");
+const path = require("path");
+const fs = require("fs");
+const os = require("os");
+const { exec } = require("child_process");
+const { pathToFileURL } = require("url");
+
+const APP_DIR = path.join(__dirname, "app");
+const CFG_FILE = () => path.join(app.getPath("userData"), "window.json");
+
+protocol.registerSchemesAsPrivileged([
+  { scheme: "app", privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } },
+]);
+
+if (!app.requestSingleInstanceLock()) app.quit();
+
+let win = null;
+let cfg = { mode: "full", bounds: {}, opacity: 1 };
+try { cfg = { ...cfg, ...JSON.parse(fs.readFileSync(CFG_FILE(), "utf8")) }; } catch {}
+const saveCfg = () => { try { fs.writeFileSync(CFG_FILE(), JSON.stringify(cfg)); } catch {} };
+
+const MODES = {
+  full: { width: 1240, height: 900, minWidth: 420, minHeight: 500, frame: true, alwaysOnTop: false },
+  mini: { width: 470, height: 780, minWidth: 360, minHeight: 400, frame: false, alwaysOnTop: true },
+};
+
+function createWindow() {
+  const m = MODES[cfg.mode] || MODES.full;
+  const b = cfg.bounds[cfg.mode] || {};
+  const w = new BrowserWindow({
+    width: b.width || m.width, height: b.height || m.height, x: b.x, y: b.y,
+    minWidth: m.minWidth, minHeight: m.minHeight, frame: m.frame,
+    backgroundColor: "#16121f", title: "TFT Bunny Coach", autoHideMenuBar: true,
+    icon: path.join(__dirname, "build", "icon.ico"),
+    webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, nodeIntegration: false, sandbox: true },
+  });
+  if (m.alwaysOnTop) w.setAlwaysOnTop(true, "screen-saver");
+  w.setOpacity(cfg.mode === "mini" ? (cfg.opacity || 1) : 1);
+  const remember = () => { if (!w.isDestroyed() && !w.isMinimized()) { cfg.bounds[cfg.mode] = w.getBounds(); saveCfg(); } };
+  w.on("resized", remember); w.on("moved", remember);
+  // open outside links in the normal browser, never inside the app
+  w.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: "deny" }; });
+  w.webContents.on("will-navigate", (e, url) => { if (!url.startsWith("app://")) { e.preventDefault(); if (/^https?:/.test(url)) shell.openExternal(url); } });
+  w.loadURL("app://tbc/index.html");
+  return w;
+}
+
+function switchMode(mode) {
+  if (!MODES[mode] || mode === cfg.mode) return;
+  cfg.mode = mode; saveCfg();
+  const old = win; win = createWindow(); if (old && !old.isDestroyed()) old.destroy();
+}
+
+// ---- IPC: the desktop API ----
+ipcMain.handle("fs:readFile", async (_e, p, enc) => { const d = await fs.promises.readFile(p); return enc ? d.toString(enc) : new Uint8Array(d); });
+ipcMain.handle("fs:writeFile", async (_e, p, data, enc) => { await fs.promises.writeFile(p, typeof data === "string" ? data : Buffer.from(data), typeof data === "string" ? (enc || "utf8") : undefined); });
+ipcMain.handle("fs:exists", async (_e, p) => fs.existsSync(p));
+ipcMain.handle("fs:mkdir", async (_e, p, o) => { await fs.promises.mkdir(p, { recursive: !!(o && o.recursive) }); });
+ipcMain.handle("os:homedir", () => os.homedir());
+ipcMain.handle("os:tmpdir", () => os.tmpdir());
+ipcMain.handle("exec", (_e, cmd, opts) => new Promise((resolve) => {
+  exec(cmd, { timeout: (opts && opts.timeout) || 60000, windowsHide: true, maxBuffer: 64 * 1024 * 1024 }, (err, stdout, stderr) => {
+    resolve({ code: err ? (typeof err.code === "number" ? err.code : 1) : 0, stdout: String(stdout || ""), stderr: String(stderr || "") });
+  });
+}));
+ipcMain.handle("notify", (_e, o) => { try { new Notification({ title: (o && o.title) || "TFT Bunny Coach", body: String((o && o.body) || "") }).show(); } catch {} });
+ipcMain.handle("gs:register", (e, acc) => {
+  try { globalShortcut.unregister(acc); return globalShortcut.register(acc, () => { if (win && !win.isDestroyed()) win.webContents.send("gs:fire", acc); }); } catch { return false; }
+});
+ipcMain.handle("win:show", () => { if (win) { win.show(); win.focus(); } });
+ipcMain.handle("win:hide", () => { if (win) win.hide(); });
+ipcMain.handle("win:setOptions", (_e, o) => { const mode = o && o.frame === false ? "mini" : "full"; if (mode !== cfg.mode) setTimeout(() => switchMode(mode), 50); });
+ipcMain.handle("win:place", (_e, o) => {
+  if (!win) return; const wa = screen.getDisplayMatching(win.getBounds()).workArea; const [w, h] = win.getSize(); const mg = (o && o.margin) || 12;
+  win.setPosition(Math.round(wa.x + wa.width - w - mg), Math.round(wa.y + mg));
+});
+ipcMain.handle("win:setOpacity", (_e, v) => { const x = Math.min(1, Math.max(0.3, +v || 1)); cfg.opacity = x; saveCfg(); if (win && cfg.mode === "mini") win.setOpacity(x); });
+ipcMain.handle("win:getOpacity", () => cfg.opacity || 1);
+ipcMain.handle("win:close", () => { if (win) win.close(); });
+ipcMain.handle("win:minimize", () => { if (win) win.minimize(); });
+ipcMain.handle("app:version", () => app.getVersion());
+
+app.whenReady().then(() => {
+  Menu.setApplicationMenu(null);
+  protocol.handle("app", (req) => {
+    const u = new URL(req.url);
+    const rel = decodeURIComponent(u.pathname).replace(/^\/+/, "") || "index.html";
+    const file = path.normalize(path.join(APP_DIR, rel));
+    if (!file.startsWith(APP_DIR)) return new Response("forbidden", { status: 403 });
+    return net.fetch(pathToFileURL(file).toString());
+  });
+  win = createWindow();
+  app.on("second-instance", () => { if (win) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } });
+  if (app.isPackaged) {
+    try {
+      const { autoUpdater } = require("electron-updater");
+      autoUpdater.checkForUpdatesAndNotify().catch(() => {});
+      setInterval(() => autoUpdater.checkForUpdatesAndNotify().catch(() => {}), 4 * 3600 * 1000);
+    } catch {}
+  }
+});
+app.on("will-quit", () => globalShortcut.unregisterAll());
+app.on("window-all-closed", () => app.quit());
