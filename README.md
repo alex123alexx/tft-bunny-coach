@@ -28,6 +28,6 @@ npm install
 npm start
 ```
 
-Release: bump `version` in `package.json`, commit, then `git tag vX.Y.Z && git push --tags`. GitHub Actions builds the installer and publishes the release.
+Release: bump `version` in `package.json` and push to `main`. GitHub Actions builds the installer and publishes the release `vX.Y.Z`.
 
 Not affiliated with Riot Games, MetaTFT or BunnyMuffins. TFT Bunny Coach isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.

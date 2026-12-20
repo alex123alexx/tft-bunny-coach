@@ -1,10 +1,12 @@
 name: Build Windows installer
 
-# Push a tag like v1.0.1 to build the .exe and publish it as a GitHub Release.
-# Installed apps pick the new release up automatically (electron-updater).
+# Every push to main builds the .exe and publishes it as the GitHub Release for the
+# version in package.json (bump the version to ship an update). Installed apps pick
+# the new release up automatically (electron-updater).
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
+    paths-ignore: ["README.md"]
   workflow_dispatch:
 
 permissions:
