@@ -66,6 +66,30 @@ ipcMain.handle("exec", (_e, cmd, opts) => new Promise((resolve) => {
     resolve({ code: err ? (typeof err.code === "number" ? err.code : 1) : 0, stdout: String(stdout || ""), stderr: String(stderr || "") });
   });
 }));
+// HTTP from the main process (no curl needed): retries on 429/5xx, limited parallelism
+const UA = "TFT-Bunny-Coach/" + app.getVersion();
+async function httpGet(url, tries = 4) {
+  let last = "";
+  for (let i = 0; i < tries; i++) {
+    try {
+      const r = await net.fetch(url, { headers: { "User-Agent": UA, Accept: "application/json,*/*" } });
+      const text = await r.text();
+      if (r.ok) return { ok: true, status: r.status, text };
+      last = "HTTP " + r.status;
+      if (r.status !== 429 && r.status < 500) return { ok: false, status: r.status, text };
+    } catch (e) { last = String(e && e.message || e); }
+    await new Promise((s) => setTimeout(s, 800 * (i + 1) * (i + 1)));
+  }
+  return { ok: false, status: 0, text: last };
+}
+ipcMain.handle("http:get", (_e, url) => httpGet(url));
+ipcMain.handle("http:many", async (_e, jobs, conc) => {
+  let i = 0, ok = 0; const n = Math.max(1, Math.min(8, conc || 3));
+  await Promise.all(Array.from({ length: n }, async () => {
+    while (i < jobs.length) { const j = jobs[i++]; const r = await httpGet(j.url); if (r.ok) { try { await fs.promises.writeFile(j.file, r.text, "utf8"); ok++; } catch {} } }
+  }));
+  return { ok, total: jobs.length };
+});
 ipcMain.handle("notify", (_e, o) => { try { new Notification({ title: (o && o.title) || "TFT Bunny Coach", body: String((o && o.body) || "") }).show(); } catch {} });
 ipcMain.handle("gs:register", (e, acc) => {
   try { globalShortcut.unregister(acc); return globalShortcut.register(acc, () => { if (win && !win.isDestroyed()) win.webContents.send("gs:fire", acc); }); } catch { return false; }

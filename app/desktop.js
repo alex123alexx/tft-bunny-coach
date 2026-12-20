@@ -284,7 +284,8 @@ $o | ConvertTo-Json -Depth 4 -Compress`;
 
   // ---- data refresh ----
   async function curlJSON(url,file){
-    const r=await exec(`curl.exe -sSL --max-time 40 -A "TFT-Bunny-Coach/1.0" -o "${file}" "${url}"`,60000);
+    if(desk.http){const r=await desk.http.get(url);if(r.ok){try{await desk.fs.writeFile(file,r.text,"utf8")}catch{}return JSON.parse(r.text)}if(r.status)throw new Error(`HTTP ${r.status} ${url}`)}
+    const r=await exec(`curl.exe -sSL --retry 3 --retry-delay 2 --max-time 40 -A "TFT-Bunny-Coach/1.0" -o "${file}" "${url}"`,60000);
     if(r.code!==0)throw new Error("curl "+r.code+" "+url);
     return JSON.parse(await desk.fs.readFile(file,"utf8"));
   }
@@ -344,7 +345,16 @@ Return JSON only: {"cells":[{"name":"","r":0,"c":0,"stars":1,"items":[""]}]} wit
     const cfg=[...jobs.map(j=>`url = "https://api.metatft.com/tft-early-comps/comps_full?stage=${j.s}&cluster_id=${encodeURIComponent(j.cl)}&clustering_id=${encodeURIComponent(overview.clustering_id)}"\noutput = "${j.f.replace(/\\/g,"/")}"`),
       ...djobs.map(j=>`url = "https://api-hc.metatft.com/tft-comps-api/comp_details?comp=${encodeURIComponent(j.k)}&cluster_id=${encodeURIComponent(cid)}"\noutput = "${j.f.replace(/\\/g,"/")}"`)].join("\n");
     await desk.fs.writeFile(tmp+"\\tbc-mt.cfg",cfg,"utf8");
-    await exec(`curl.exe -sSL --parallel --parallel-max 6 --max-time 40 -A "TFT-Bunny-Coach/1.0" -K "${tmp}\\tbc-mt.cfg"`,300000);
+    if(desk.http){
+      const list=[...jobs.map(j=>({url:`https://api.metatft.com/tft-early-comps/comps_full?stage=${j.s}&cluster_id=${encodeURIComponent(j.cl)}&clustering_id=${encodeURIComponent(overview.clustering_id)}`,file:j.f})),...djobs.map(j=>({url:`https://api-hc.metatft.com/tft-comps-api/comp_details?comp=${encodeURIComponent(j.k)}&cluster_id=${encodeURIComponent(cid)}`,file:j.f}))];
+      for(const x of list)await desk.fs.writeFile(x.file,"",'utf8').catch(()=>{});
+      const res=await desk.http.many(list,3);
+      if(res.ok===0&&list.length)await exec(`curl.exe -sSL --retry 3 --retry-delay 2 --max-time 40 -A "TFT-Bunny-Coach/1.0" -K "${tmp}\\tbc-mt.cfg"`,600000);
+    }else{
+    await desk.fs.writeFile(tmp+"\\tbc-mt.cfg",cfg,"utf8");
+    const pr=await exec(`curl.exe -sSL --parallel --parallel-max 3 --retry 3 --retry-delay 2 --max-time 40 -A "TFT-Bunny-Coach/1.0" -K "${tmp}\\tbc-mt.cfg"`,300000);
+    if(pr.code===2)await exec(`curl.exe -sSL --retry 3 --retry-delay 2 --max-time 40 -A "TFT-Bunny-Coach/1.0" -K "${tmp}\\tbc-mt.cfg"`,600000);
+    }
     const fulls={};
     for(const j of jobs){try{const f=JSON.parse(await desk.fs.readFile(j.f,"utf8"));if(f.comps_full)fulls[`${j.s}-${j.cl}`]=MetaParse.reduceFull(f.comps_full)}catch{}}
     const details={};
@@ -353,6 +363,19 @@ Return JSON only: {"cells":[{"name":"","r":0,"c":0,"stars":1,"items":[""]}]} wit
     try{const at=await curlJSON("https://api-hc.metatft.com/tft-stat-api/augments_tiers",tmp+"\\tbc-mt-aug.json");const A=Object.fromEntries((lookup.augments||[]).map(a=>[a.apiName,a.name]));augTiers={updated:at.updated,tiers:(at.content?.content?.tierList||[]).map(t=>({tier:t.label,aug:(t.content||[]).filter(x=>x.type==="augment").map(x=>A[x.id]||x.id)}))}}catch{}
     const mt=MetaParse.build({overview,fulls,details,compsData,compsStats,lookup,augTiers},bunnyComps);
     if(!Object.keys(mt.stages||{}).length)throw new Error("MetaTFT: no early boards");
+    return mt;
+  }
+  // keep per-level boards from the previous data for comps whose MetaTFT details did not download this time
+  const DET=["lv","early","levels","pos","stars","carries","boards","flex","core_share","final_levels","unit_stars"];
+  function mergeMt(mt,old){
+    if(!mt||!old)return mt;const olds=old.finals||[];
+    const has=f=>f.lv&&Object.values(f.lv).some(l=>(l||[]).length);
+    for(const f of mt.finals||[]){
+      if(has(f))continue;
+      let o=olds.find(x=>x.id===f.id&&has(x));
+      if(!o){const A=new Set(f.units||[]);let best=0;for(const x of olds){if(!has(x))continue;const B=new Set(x.units||[]);const inter=[...A].filter(u=>B.has(u)).length;const j=inter/(A.size+B.size-inter||1);if(j>best){best=j;o=x}}if(best<0.75)o=null}
+      if(o)for(const k of DET)if(o[k]!==undefined&&(f[k]===undefined||!(Array.isArray(f[k])?f[k].length:Object.keys(f[k]||{}).length)))f[k]=o[k];
+    }
     return mt;
   }
   let refreshing=false;
@@ -377,7 +400,8 @@ Return JSON only: {"cells":[{"name":"","r":0,"c":0,"stars":1,"items":[""]}]} wit
           }catch{}}
       }
       btext.textContent=`${l("refreshing")} (${l("meta")})`;
-      try{data.metatft=await fetchMeta(data.comps,lookup)}catch(e){data.metatft=window.TBC.getData()?.metatft||null}
+      const oldMt=window.TBC.getData()?.metatft||null;
+      try{data.metatft=mergeMt(await fetchMeta(data.comps,lookup),oldMt)}catch(e){data.metatft=oldMt}
       await desk.fs.mkdir(dir,{recursive:true}).catch(()=>{});
       await desk.fs.writeFile(dir+"\\data.json",JSON.stringify(data),"utf8");
       store.set("lastRefresh",Date.now());window.TBC.setData(data);

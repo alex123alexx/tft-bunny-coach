@@ -184,10 +184,9 @@ function openComp(id){
   let body="";
   if(isMt(c)){const f=c.mt,bc=bunnyOf(c);
     body=`<div class="sec"><h3>MetaTFT</h3><p style="margin:0">${esc(t("mavg"))} <b>${f.avg.toFixed(2)}</b> · top4 <b>${pc(f.top4)}</b> · ${esc(t("mwin"))} ${pc(f.win)} · ${esc(t("mpick"))} ${pc(f.pick)} · ${f.games} ${esc(t("games"))}</p></div>
-    ${lvLevels(f).length?`<div class="sec"><h3>${esc(it("lvlh"))}</h3><div class="lvh">${lvBlock(c)}</div></div>`:`<div class="sec"><h3>${esc(t("board"))}</h3><div class="bbh">${boardBlock(c,0)}</div></div>`}
+    <div class="sec"><h3>${esc(it("lvlh"))}</h3><div class="lvh">${lvBlock(c)}</div></div>
     ${(f.carries||[]).length?`<div class="sec"><h3>${esc(t("itm"))}</h3><div class="carry">${f.carries.map(x=>`<div>${avatar(x.unit,30)}<b>${esc(x.unit)}</b>${x.items.map(i=>`<span class="cp">${itemLabel(i)}</span>`).join("")}<span class="mute" style="font-size:13px">${x.avg?x.avg.toFixed(2):""}</span>${x.alt?`<span class="mute" style="font-size:13px">alt:</span>${x.alt.map(i=>itemIcon(i,22)).join("")}`:""}</div>`).join("")}</div></div>`:""}
     ${(f.levels||[]).length?`<div class="sec"><h3>${esc(t("lvlat"))}</h3><div class="cp">${f.levels.map(l=>`<span class="chip">Lvl ${esc(l.level)} · ${esc(l.stage)}</span>`).join("")}</div></div>`:""}
-    ${lvLevels(f).length?"":earlyBlock(f)}
     ${flexBlock(f)}
     ${bc?`<div class="sec"><h3>${esc(t("bequiv"))}</h3><div class="cp">${compChip(bc.id,bc.name)}</div></div>`:""}
     <p class="mute" style="font-size:13px;margin-top:18px">${esc(t("src"))}: <a href="https://www.metatft.com/comps" target="_blank" rel="noreferrer">MetaTFT</a> (Platinum+)</p>`;
@@ -658,12 +657,14 @@ function placeCells(f,units,L){
   }
   return out;
 }
-function lvLevels(f){return Object.keys(f.lv||{}).map(Number).filter(l=>(f.lv[l]||[]).length).sort((a,b)=>a-b)}
-function bestOpt(f,L){const opts=(f.lv||{})[L]||[];if(!opts.length)return null;const own=new Set(S.units.map(u=>norm(u.name)));let bi=0,bs=-1;opts.forEach((o,i)=>{const k=o.units.filter(u=>own.has(norm(u))).length-i*0.01;if(k>bs){bs=k;bi=i}});return {o:opts[bi],i:bi,opts}}
+// per-level options; if MetaTFT details are missing for a comp, its final board becomes its one level (never a separate "final board")
+function lvOf(f){if(f.lv&&Object.values(f.lv).some(l=>(l||[]).length))return f.lv;if(f._lvfb)return f._lvfb;const fl=(f.final_levels||[]).slice().sort((a,b)=>(b.share||0)-(a.share||0))[0];const L=fl?+fl.level:(/9/.test(f.levelling||"")?9:8);const fb={[L]:[{units:(f.units||[]).map(u=>u.name||u),avg:f.avg||0,count:f.games||0}]};try{Object.defineProperty(f,"_lvfb",{value:fb,enumerable:false})}catch{}return fb}
+function lvLevels(f){const lv=lvOf(f);return Object.keys(lv).map(Number).filter(l=>(lv[l]||[]).length).sort((a,b)=>a-b)}
+function bestOpt(f,L){const opts=lvOf(f)[L]||[];if(!opts.length)return null;const own=new Set(S.units.map(u=>norm(u.name)));let bi=0,bs=-1;opts.forEach((o,i)=>{const k=o.units.filter(u=>own.has(norm(u))).length-i*0.01;if(k>bs){bs=k;bi=i}});return {o:opts[bi],i:bi,opts}}
 function lvBlock(c,L,oi){
   const f=c.mt;const lvs=lvLevels(f);if(!lvs.length)return "";
   if(!lvs.includes(+L)){const pl=curLevel(f);L=lvs.find(l=>l>=pl)||lvs[0]}L=+L;
-  const opts=f.lv[L];if(oi===undefined||oi===null)oi=(bestOpt(f,L)||{}).i||0;oi=Math.min(+oi||0,opts.length-1);const o=opts[oi];
+  const opts=lvOf(f)[L];if(oi===undefined||oi===null)oi=(bestOpt(f,L)||{}).i||0;oi=Math.min(+oi||0,opts.length-1);const o=opts[oi];
   const pi=lvs.indexOf(L);const prev=pi>0?(bestOpt(f,lvs[pi-1])||{}).o:null;
   const add=prev?o.units.filter(u=>!prev.units.includes(u)):[],drop=prev?prev.units.filter(u=>!o.units.includes(u)):[];
   const stage=((f.levels||[]).find(x=>x.level===L)||{}).stage;
