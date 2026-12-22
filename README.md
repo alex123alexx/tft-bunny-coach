@@ -1,6 +1,6 @@
 # TFT Bunny Coach
 
-Windows app for Teamfight Tactics: MetaTFT stats (Platinum+), BunnyMuffins guides in their own tab, boards for every level, a leveling calculator and automatic lobby scouting. Everything is computed from data, no AI.
+Windows app for Teamfight Tactics that tells you **which opener and which comp to play**, based only on the [BunnyMuffins](https://bunnymuffins.lol) guides. Everything is computed from the guide, no AI.
 
 ## Install
 
@@ -8,18 +8,17 @@ Windows app for Teamfight Tactics: MetaTFT stats (Platinum+), BunnyMuffins guide
 2. Run it. The installer is not code-signed, so Windows SmartScreen may say "Windows protected your PC": click **More info → Run anyway**.
 3. The app starts and adds a desktop shortcut. It updates itself when a new release is out.
 
-On first start the app downloads the latest MetaTFT and BunnyMuffins data (about 30 seconds) and refreshes it once a day.
+On first start the app downloads the latest BunnyMuffins guides and refreshes it once a day.
 
 ## Use
 
-Made to go **with** MetaTFT, not instead of it:
-
-- **Coach → Koji komp da igram?** Your items, units, HP and lobby give three comps with **IGRAJ / MOŽE / NE** and the reasons (items for the carry, units you have, 2★ carry, reroll pair, HP vs. Fast 9, who else plays it, MetaTFT average). "plan" opens the comp's boards for each level.
-- **Coach → Instant savet**: what to buy from the shop, level or roll, items to make, where to place units, and what to sell.
-- **Lobi**: during a game, reads who is in your lobby and their recent MetaTFT games, so you see which comps are free or contested.
+- **Coach**: click the units, items and augments you have.
+  - *Koji opener da igram?* The closest opener, its board, what to look for in the shop and which comps it leads to (stages 1 and 2).
+  - *Koji komp da igram?* Three comps with **IGRAJ / MOŽE / NE**, the reasons, and the guide's own conditions checked against what you have.
+  - *Instant savet*: what to buy, level or roll, items, positioning and what to sell.
+- **Openeri / Kompovi**: the full opener guide and tier list with boards.
 - **Kalkulator**: leveling and roll odds.
-- **Mini** button: a small window above the game with an opacity slider (TFT in Borderless/Windowed).
-- Shortcuts: `Alt+Shift+K` check the lobby, `Alt+Shift+H` hide/show the window.
+- **Mini** button: a small window above the game with an opacity slider (TFT in Borderless/Windowed). `Alt+Shift+H` hides or shows the window.
 
 The app only reads data; it never sends input to the game.
 

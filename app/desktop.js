@@ -6,8 +6,8 @@
 {
 const $=i=>document.getElementById(i);
 const store={get(k,d){try{const v=localStorage.getItem("tbc-"+k);return v?JSON.parse(v):d}catch{return d}},set(k,v){try{localStorage.setItem("tbc-"+k,JSON.stringify(v))}catch{}}};
-const L={sr:{nready:"Alt+Shift+K proveri lobi · Alt+Shift+H sakrij/prikaži prozor · Mini prozor je uvek iznad igre (TFT stavi na Borderless/Windowed).",setup:"Uključi snimanje ekrana i prečice",ready:"Desktop režim: Alt+Shift+S snima igru i daje savet, Alt+Shift+K skautira protivnika, Alt+Shift+H sakriva ili prikazuje prozor.",need:"Desktop režim: dozvoli pristup da bi radile prečice, snimanje ekrana i osvežavanje podataka.",refresh:"Osveži podatke (MetaTFT + BunnyMuffins)",refreshing:"Osvežavam podatke…",refreshed:"Podaci osveženi",boards:"čitam nove table",meta:"MetaTFT statistika",failed:"Osvežavanje nije uspelo",capturing:"Snimam ekran…",capfail:"Snimanje ekrana nije uspelo",consent:"Prvo jednom klikni „Šta da radim sad?“ i dozvoli AI, pa će prečica raditi.",denied:"Neka dozvola je odbijena. Klikni da je promeniš.",manage:"Dozvole",webonly:"Prečice, mini prozor i samostalno osvežavanje rade kad aplikaciju instaliraš iz Claude desktop aplikacije."},
-en:{nready:"Alt+Shift+K check lobby · Alt+Shift+H hide/show window · The mini window stays above the game (set TFT to Borderless/Windowed).",setup:"Turn on screen capture and shortcuts",ready:"Desktop mode: Alt+Shift+S captures the game and gives advice, Alt+Shift+K scouts the opponent, Alt+Shift+H hides or shows the window.",need:"Desktop mode: allow access so shortcuts, screen capture and data refresh work.",refresh:"Refresh data (MetaTFT + BunnyMuffins)",refreshing:"Refreshing data…",refreshed:"Data refreshed",boards:"reading new boards",meta:"MetaTFT stats",failed:"Refresh failed",capturing:"Capturing screen…",capfail:"Screen capture failed",consent:"Click “What should I do now?” once and allow the AI first, then the shortcut works.",denied:"A permission was declined. Click to change it.",manage:"Permissions",webonly:"Shortcuts, the mini window and self-refresh work when you install the app from the Claude desktop app."}};
+const L={sr:{nready:"Alt+Shift+H sakrij/prikaži prozor · Mini prozor je uvek iznad igre (TFT stavi na Borderless/Windowed).",setup:"Uključi snimanje ekrana i prečice",ready:"Desktop režim: Alt+Shift+H sakriva ili prikazuje prozor.",need:"Desktop režim: dozvoli pristup da bi radile prečice, snimanje ekrana i osvežavanje podataka.",refresh:"Osveži BunnyMuffins podatke",refreshing:"Osvežavam podatke…",refreshed:"Podaci osveženi",boards:"čitam nove table",meta:"MetaTFT statistika",failed:"Osvežavanje nije uspelo",capturing:"Snimam ekran…",capfail:"Snimanje ekrana nije uspelo",consent:"Prvo jednom klikni „Šta da radim sad?“ i dozvoli AI, pa će prečica raditi.",denied:"Neka dozvola je odbijena. Klikni da je promeniš.",manage:"Dozvole",webonly:"Prečice, mini prozor i samostalno osvežavanje rade kad aplikaciju instaliraš iz Claude desktop aplikacije."},
+en:{nready:"Alt+Shift+H hide/show window · The mini window stays above the game (set TFT to Borderless/Windowed).",setup:"Turn on screen capture and shortcuts",ready:"Desktop mode: Alt+Shift+H hides or shows the window.",need:"Desktop mode: allow access so shortcuts, screen capture and data refresh work.",refresh:"Refresh BunnyMuffins data",refreshing:"Refreshing data…",refreshed:"Data refreshed",boards:"reading new boards",meta:"MetaTFT stats",failed:"Refresh failed",capturing:"Capturing screen…",capfail:"Screen capture failed",consent:"Click “What should I do now?” once and allow the AI first, then the shortcut works.",denied:"A permission was declined. Click to change it.",manage:"Permissions",webonly:"Shortcuts, the mini window and self-refresh work when you install the app from the Claude desktop app."}};
 const lang=()=>store.get("state",{}).lang||"sr";
 const l=k=>L[lang()][k];
 const PS=`param([int]$i=0,[string]$out)
@@ -67,7 +67,7 @@ async function start(){
     try{await desk.window.setOptions(OPTS[next]);if(next==="mini")desk.window.place({anchor:"top_right",margin:12}).catch(()=>{});location.reload()}catch{store.set("mode",mode)}
   };
   const banner=$("desk"),btext=$("desk-text"),bsetup=$("desk-setup"),brefresh=$("desk-refresh"),mon=$("monitor");
-  banner.classList.remove("hide");$("capture").classList.remove("hide");$("capture2").classList.remove("hide");
+  banner.classList.remove("hide");
   mon.value=String(store.get("monitor",0));mon.onchange=()=>store.set("monitor",+mon.value);
   let perms={};
   const can=p=>perms[p]==="granted";
@@ -285,8 +285,8 @@ $o | ConvertTo-Json -Depth 4 -Compress`;
   const sbtn=$("scout-auto");
   function paintAuto(){const on=!!store.get("autoLobby",true);sbtn.textContent=window.TBC.htText(on?"autoOn":"autoOff");sbtn.classList.toggle("go",on)}
   function setAuto(on){store.set("autoLobby",on);clearInterval(lobbyTimer);lobbyTimer=null;if(on){lobbyTimer=setInterval(()=>lobbyTick(false),15000);lobbyTick(true)}paintAuto()}
-  sbtn.classList.remove("hide");sbtn.onclick=()=>{const on=!store.get("autoLobby",true);if(on&&!can("full-access")){bsetup.click();return}setAuto(on)};
-  paintAuto();if(store.get("autoLobby",true)&&can("full-access"))setAuto(true);
+  sbtn.onclick=()=>{const on=!store.get("autoLobby",true);if(on&&!can("full-access")){bsetup.click();return}setAuto(on)};
+  
   if(window.TBC_NATIVE){
     const sn=$("scout-now");const snt=()=>{sn.textContent=lang()==="en"?"Check lobby now":"Proveri lobi sada"};snt();document.addEventListener("tbc:texts",snt);
     sn.onclick=e=>{e.stopImmediatePropagation();lobbyTick(true)};
@@ -295,9 +295,6 @@ $o | ConvertTo-Json -Depth 4 -Compress`;
   }
   async function registerKeys(){
     if(keys||!can("shortcuts"))return;keys=true;
-    if(window.TBC_NATIVE){await desk.globalShortcut.register("Alt+Shift+K",()=>{window.TBC.showTab(4);lobbyTick(true)}).catch(()=>{})}
-    else{await desk.globalShortcut.register("Alt+Shift+S",capture).catch(()=>{keys=false});
-    await desk.globalShortcut.register("Alt+Shift+K",()=>scoutNow()).catch(()=>{})}
     let shown=true;
     await desk.globalShortcut.register("Alt+Shift+H",()=>{shown=!shown;(shown?desk.window.show():desk.window.hide()).catch(()=>{})}).catch(()=>{});
   }
@@ -420,13 +417,11 @@ Return JSON only: {"cells":[{"name":"","r":0,"c":0,"stars":1,"items":[""]}]} wit
             else{const cells=await readBoard(p,s);if(cells){const c=data.comps.find(x=>x.id===p.comp);if(c)c.boards[p.variant].cells=cells}}
           }catch{}}
       }
-      btext.textContent=`${l("refreshing")} (${l("meta")})`;
-      const oldMt=window.TBC.getData()?.metatft||null;
-      try{data.metatft=mergeMt(await fetchMeta(data.comps,lookup),oldMt)}catch(e){data.metatft=oldMt}
+      data.metatft=null; // BunnyMuffins only
       await desk.fs.mkdir(dir,{recursive:true}).catch(()=>{});
       await desk.fs.writeFile(dir+"\\data.json",JSON.stringify(data),"utf8");
       store.set("lastRefresh",Date.now());window.TBC.setData(data);
-      btext.textContent=`${l("refreshed")}: MetaTFT ${data.metatft?`${(data.metatft.finals||[]).length} comps, ${Object.values(data.metatft.stages||{}).reduce((a,b)=>a+b.length,0)} early boards`:"—"} · BunnyMuffins ${data.comps.length} comps`;
+      btext.textContent=`${l("refreshed")}: ${data.comps.length} ${lang()==="en"?"comps":"kompova"}, ${(data.opener?.boards||[]).length} ${lang()==="en"?"openers":"openera"} (BunnyMuffins)`;
     }catch(e){btext.textContent=l("failed")+": "+(e.message||e)}
     finally{refreshing=false;brefresh.disabled=false}
   }

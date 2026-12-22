@@ -1,8 +1,8 @@
 {
   "name": "tft-bunny-coach",
   "productName": "TFT Bunny Coach",
-  "version": "1.3.0",
-  "description": "TFT coach for Windows: MetaTFT stats, BunnyMuffins guides, leveling calculator and automatic lobby scouting.",
+  "version": "2.0.0",
+  "description": "TFT coach for Windows built on the BunnyMuffins guides: which opener and which comp to play, what to buy and sell, leveling.",
   "main": "main.js",
   "author": "alex123alexx",
   "license": "UNLICENSED",
